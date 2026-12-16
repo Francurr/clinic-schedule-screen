@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Расписание врача — демо экрана для клиники</title>
+<meta name="claude:search" content="Интерактивный экран расписания врача для клиники: недельная сетка приёмов по 30 минут, выбор врача, запись пациента на свободный слот, подтверждение и отмена записи. Демо-данные, светлая и тёмная тема. Похоже на календарь записи в медицинской CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#F4F7F8;--sf:#fff;--ink:#14232B;--mut:#566B73;--line:#D9E3E6;--ac:#0F766E;--aci:#fff;--bk:#DDF1EE;--pd:#FFF3D6;--pdb:#B7791F;--hv:#EAF4F3;--off:#EEF2F3;--bad:#B42318}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+--bg:#0D1B20;--sf:#13262C;--ink:#E6F0F1;--mut:#9BB1B6;--line:#26404A;--ac:#4FD1C5;--aci:#062022;--bk:#12403F;--pd:#43361A;--pdb:#E6B450;--hv:#1A3339;--off:#102127;--bad:#F97066}}
+:root[data-theme="dark"]{color-scheme:dark;
+--bg:#0D1B20;--sf:#13262C;--ink:#E6F0F1;--mut:#9BB1B6;--line:#26404A;--ac:#4FD1C5;--aci:#062022;--bk:#12403F;--pd:#43361A;--pdb:#E6B450;--hv:#1A3339;--off:#102127;--bad:#F97066}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+.app{max-width:1280px;margin:0 auto;padding:clamp(1rem,3vw,2rem)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem 2rem;flex-wrap:wrap;margin-bottom:1.25rem}
+h1{font-size:1.6rem;margin:0;letter-spacing:-.02em}
+.sum{margin:.1rem 0 0;color:var(--mut)}
+.ctl{display:flex;gap:.75rem 1.5rem;flex-wrap:wrap;align-items:center}
+label{display:block;font-size:.88rem;color:var(--mut);font-weight:500}
+select,input{display:block;width:100%;margin-top:.25rem;padding:.6rem .7rem;font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:8px}
+.doc select{min-width:240px}
+.nav{display:flex;align-items:center;gap:.5rem}
+.nav span{min-width:11.5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+button{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:.5rem .85rem;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.25rem;align-items:start}
+.sched{overflow-x:auto;border-radius:12px}
+.grid{display:grid;grid-template-columns:56px repeat(6,minmax(116px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);min-width:780px}
+.c{background:var(--sf);min-height:48px;padding:.3rem .5rem;font-size:.85rem}
+.hd{min-height:0;padding:.6rem .5rem;color:var(--mut)}
+.hd b{color:var(--ink)}
+.hd.today{box-shadow:inset 0 -3px 0 var(--ac)}
+.hd span{display:block;font-size:.75rem;color:var(--ac);font-weight:600}
+.tm{color:var(--mut);font-size:.8rem;font-variant-numeric:tabular-nums;padding-top:.45rem}
+.off{background:var(--off);color:var(--mut);font-size:.78rem}
+.slot{display:flex;flex-direction:column;justify-content:center;text-align:left;border:0;border-radius:0;border-left:3px solid transparent;font-size:.85rem}
+.slot .f{display:none;color:var(--mut)}
+.slot:not(.booked):not(.pending):is(:hover,:focus-visible){background:var(--hv)}
+.slot:not(.booked):not(.pending):is(:hover,:focus-visible) .f{display:block}
+.slot.booked{background:var(--bk);border-left-color:var(--ac)}
+.slot.pending{background:var(--pd);border-left-color:var(--pdb)}
+.slot .n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .s{font-size:.72rem;color:var(--mut)}
+.slot.past{opacity:.45;cursor:default}
+.slot.sel{box-shadow:inset 0 0 0 2px var(--ac);position:relative;z-index:1}
+.slot:focus-visible{outline:3px solid var(--ac);outline-offset:-3px}
+.panel{position:sticky;top:1rem;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+.panel h2{font-size:1.15rem;margin:0 0 .4rem}
+.panel label{margin-top:.8rem}
+.mut{color:var(--mut);margin:0 0 .5rem}
+.ok{background:var(--bk);border-radius:8px;padding:.5rem .75rem;margin:0 0 1rem;font-weight:600}
+.err{color:var(--bad);min-height:1.4em;margin:.6rem 0 0;font-size:.9rem}
+.st{font-weight:600;margin:.2rem 0 1rem}
+.st.pending{color:var(--pdb)}
+.btn{background:var(--ac);color:var(--aci);border-color:var(--ac);font-weight:600;margin:.3rem .4rem 0 0}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.foot{color:var(--mut);font-size:.85rem;margin:1rem 0 0}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.panel{position:static}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><h1>Расписание врача</h1><p class="sum" id="sum"></p></div>
+    <div class="ctl">
+      <label class="doc">Врач<select id="doc"></select></label>
+      <div class="nav" role="group" aria-label="Неделя">
+        <button type="button" id="prev" aria-label="Предыдущая неделя">‹</button>
+        <span id="wk"></span>
+        <button type="button" id="next" aria-label="Следующая неделя">›</button>
+        <button type="button" id="now">Эта неделя</button>
+      </div>
+    </div>
+  </header>
+  <div class="layout">
+    <div class="sched" id="sched"></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <p class="foot">Демо: имена пациентов и записи вымышлены, данные живут только в этой вкладке.</p>
+</div>
+<script>
+(function(){
+var DOCS=[["Асель Нурланова","Терапевт"],["Данияр Ермеков","Кардиолог"],["Ольга Ким","Педиатр"]];
+var NAMES=["Айгерим С.","Данияр Н.","Марат К.","Елена П.","Динара Т.","Руслан А.","Ольга К.","Бауыржан М.","Алия Ж.","Сергей В.","Камила Е.","Тимур Б."];
+var SERV=["Первичный приём","Повторный приём","Консультация онлайн"];
+var DAYS=6,over={},di=0,wo=0,sel=null,note="",SLOTS=[];
+for(var t=540;t<1080;t+=30)SLOTS.push(t);
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function hm(m){return("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
+function day(i){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+wo*7+i);return d}
+function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function fmt(d,o){return new Intl.DateTimeFormat("ru-RU",o).format(d)}
+function key(i,m){return di+"|"+iso(day(i))+"|"+m}
+function past(i,m){var d=day(i);d.setMinutes(m);return d<new Date()}
+function appt(i,m){
+  var k=key(i,m);if(k in over)return over[k];
+  var q=m/30,h=Math.abs(di*131+wo*17+i*29+q*7+((i*q)%5)*13)%11;
+  if(h>3)return null;
+  return{n:NAMES[Math.abs(di*5+wo*3+i*7+q)%NAMES.length],s:SERV[(i+q)%3],st:h<3?"booked":"pending"};
+}
+function render(){
+  var today=iso(new Date()),h='<div class="grid"><div class="c hd"></div>',total=0,busy=0;
+  for(var i=0;i<DAYS;i++){var d=day(i),tt=iso(d)===today;
+    h+='<div class="c hd'+(tt?' today':'')+'"><b>'+cap(fmt(d,{weekday:"short"}))+'</b> '+d.getDate()+(tt?'<span>сегодня</span>':'')+'</div>';}
+  SLOTS.forEach(function(m){
+    h+='<div class="c tm">'+hm(m)+'</div>';
+    for(var i=0;i<DAYS;i++){
+      if(m>=780&&m<840){h+='<div class="c off">'+(m===780?'Перерыв':'')+'</div>';continue}
+      var a=appt(i,m),p=past(i,m),k=key(i,m),on=sel&&sel.k===k;total++;if(a)busy++;
+      var state=a?(a.st==="booked"?"подтверждена":"не подтверждена"):"свободно";
+      h+='<button type="button" class="c slot'+(a?' '+a.st:'')+(p?' past':'')+(on?' sel':'')+'" data-i="'+i+'" data-m="'+m+'"'+(p?' disabled':'')+' aria-pressed="'+!!on+'" aria-label="'+cap(fmt(day(i),{weekday:"long",day:"numeric",month:"long"}))+', '+hm(m)+', '+state+'">'+
+        (a?'<span class="n">'+esc(a.n)+'</span><span class="s">'+(a.st==="booked"?"Подтверждена":"Не подтверждена")+'</span>':'<span class="f">Свободно</span>')+'</button>';
+    }
+  });
+  $("#sched").innerHTML=h+'</div>';
+  $("#sum").textContent="Занято "+busy+" из "+total+" слотов на неделе";
+  var o={day:"numeric",month:"long"};$("#wk").textContent=fmt(day(0),o)+" – "+fmt(day(DAYS-1),o);
+  panel();
+}
+function panel(){
+  var h=note?'<p class="ok">'+esc(note)+'</p>':"";
+  if(!sel){$("#panel").innerHTML=h+'<h2>Запись</h2><p class="mut">Выберите слот в расписании, чтобы создать запись или посмотреть детали.</p>';return}
+  var a=appt(sel.i,sel.m),when=cap(fmt(day(sel.i),{weekday:"long",day:"numeric",month:"long"}))+", "+hm(sel.m),
+      who=DOCS[di][0]+", "+DOCS[di][1].toLowerCase();
+  if(!a){
+    h+='<h2>Новая запись</h2><p class="mut">'+when+'<br>'+esc(who)+'</p>'+
+      '<label>Имя пациента<input id="pn" autocomplete="off"></label>'+
+      '<label>Телефон<input id="pp" type="tel" inputmode="tel" placeholder="+7 700 000 00 00"></label>'+
+      '<label>Услуга<select id="ps">'+SERV.map(function(s){return'<option>'+s+'</option>'}).join("")+'</select></label>'+
+      '<p class="err" id="err" role="alert"></p><button type="button" class="btn" id="book">Записать</button>';
+  }else{
+    h+='<h2>'+esc(a.n)+'</h2><p class="mut">'+when+'<br>'+esc(who)+'<br>'+esc(a.s)+'</p>'+
+      '<p class="st '+a.st+'">'+(a.st==="booked"?"Подтверждена":"Не подтверждена")+'</p>'+
+      (a.st==="pending"?'<button type="button" class="btn" id="conf">Подтвердить</button>':'')+
+      '<button type="button" class="btn ghost" id="cancel">Отменить запись</button>';
+  }
+  $("#panel").innerHTML=h;
+}
+function reset(){sel=null;note="";render()}
+$("#sched").addEventListener("click",function(e){
+  var b=e.target.closest(".slot");if(!b||b.disabled)return;
+  sel={i:+b.dataset.i,m:+b.dataset.m};sel.k=key(sel.i,sel.m);note="";render();
+  var f=$("#pn")||document.querySelector(".slot.sel");if(f)f.focus();
+});
+$("#panel").addEventListener("click",function(e){
+  var id=e.target.id;if(!sel)return;
+  if(id==="book"){
+    var n=$("#pn").value.trim(),p=$("#pp").value.replace(/\D/g,""),err=$("#err");
+    if(!n){err.textContent="Введите имя пациента.";$("#pn").focus();return}
+    if(p.length<10){err.textContent="Введите телефон полностью, например +7 700 000 00 00.";$("#pp").focus();return}
+    over[sel.k]={n:n,s:$("#ps").value,st:"booked"};note="Запись создана";render();
+  }else if(id==="conf"){
+    var a=appt(sel.i,sel.m);over[sel.k]={n:a.n,s:a.s,st:"booked"};note="Запись подтверждена";render();
+  }else if(id==="cancel"){
+    over[sel.k]=null;sel=null;note="Запись отменена";render();
+  }
+});
+DOCS.forEach(function(d,i){var o=document.createElement("option");o.value=i;o.textContent=d[0]+", "+d[1].toLowerCase();$("#doc").appendChild(o)});
+$("#doc").addEventListener("change",function(){di=+this.value;reset()});
+$("#prev").addEventListener("click",function(){wo--;reset()});
+$("#next").addEventListener("click",function(){wo++;reset()});
+$("#now").addEventListener("click",function(){wo=0;reset()});
+render();
+})();
+</script>
+</body>
+</html>
